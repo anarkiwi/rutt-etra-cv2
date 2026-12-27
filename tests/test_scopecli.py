@@ -2,7 +2,6 @@
 
 import io
 
-import cv2
 import numpy as np
 import pytest
 
@@ -63,26 +62,9 @@ def test_flags_map_to_params():
     assert not params.z and params.graticule
 
 
-def test_renders_a_video(tmp_path, wavfile):
+def test_renders_a_video(wavfile, render_video):
     """Every frame's worth of the WAV becomes a video frame."""
-    out = tmp_path / "scope.avi"
-    assert (
-        scopecli.main(
-            [str(wavfile), "--outfile", str(out), "--scope-size", "64", "--fps", "25"]
-        )
-        == 0
-    )
-    cap = cv2.VideoCapture(str(out))
-    frames = []
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        frames.append(frame)
-    cap.release()
-    assert len(frames) == 3
-    assert frames[0].shape == (64, 64, 3)
-    assert max(f.max() for f in frames) > 0
+    render_video(scopecli.main, wavfile, "--scope-size")
 
 
 def test_no_video_still_counts_frames(wavfile):

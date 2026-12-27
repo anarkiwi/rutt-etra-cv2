@@ -6,7 +6,7 @@ import sys
 
 import numpy as np
 
-from . import ilda, laser
+from . import ilda, laser, video
 
 
 def build_parser():
@@ -16,10 +16,7 @@ def build_parser():
     )
     flag = argparse.BooleanOptionalAction
     parser.add_argument("ildfile", type=str, help="ILDA .ild file")
-    parser.add_argument("--outfile", default="laser.avi", type=str)
-    parser.add_argument("--fps", default=25.0, type=float)
-    parser.add_argument("--video", action=flag, default=True)
-    parser.add_argument("--monitor", action=flag, default=False)
+    video.add_arguments(parser, "laser.avi", 25.0)
     parser.add_argument("--repeat", default=1, type=int, help="times to loop the file")
     parser.add_argument("--laser-size", default=480, type=int)
     parser.add_argument("--laser-gain", default=1.0, type=float)
@@ -70,10 +67,4 @@ def process(args, out_stream=sys.stdout):
 def main(argv=None):
     """Entry point."""
     args = build_parser().parse_args(argv)
-    try:
-        frames = process(args)
-    except (OSError, ValueError, struct.error) as error:
-        print(f"cannot read {args.ildfile}: {error}", file=sys.stderr)
-        return 1
-    print(f"rendered {frames} frames")
-    return 0
+    return video.run(process, args, args.ildfile, (OSError, ValueError, struct.error))

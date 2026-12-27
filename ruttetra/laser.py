@@ -13,6 +13,7 @@ from numba import njit
 
 from . import colour, ilda
 from .raster import draw_segments
+from .video import Canvas, VideoSink
 
 # ILDA rates scanners on a 12 point circle, so N kpps means bandwidth at N/12 Hz.
 ILDA_POINTS_PER_REVOLUTION = 12
@@ -164,7 +165,7 @@ def galvo_coefficients(bandwidth, damping, rate):
 def galvo(positions, projector, rate):
     """Where the mirrors actually point, given where they were told to point.
 
-    The kpps rating is measured at 8 degrees optical, so asking for a wider
+    A kpps rating holds at 8 degrees optical, so asking for a wider
     sweep costs bandwidth in proportion.
     """
     bandwidth = projector.bandwidth * min(1.0, 8.0 / projector.scan_angle)
@@ -252,20 +253,13 @@ def display_colour(rgb, projector):
 
 
 @dataclass(frozen=True)
-class PreviewParams:
+class PreviewParams(Canvas):
     """Simulated projection screen."""
 
-    size: int = 480
-    aspect: float = 1.0
     gain: float = 1.0
     spot: float = 1.2
     bloom: float = 0.4
     show_galvo: bool = True
-
-    @property
-    def shape(self):
-        """Canvas (height, width)."""
-        return self.size, max(8, int(round(self.size * self.aspect)))
 
 
 def preview(points, blank, rgb, projector, params, rate=None):
@@ -381,33 +375,16 @@ class IldSink:
         self.writer.close()
 
 
-class PreviewSink:
+class PreviewSink(VideoSink):
     """Render projector points as video of a simulated projection."""
 
+    title = "laser"
+
     def __init__(self, path, projector, params, fps, monitor=False):
-        height, width = params.shape
+        super().__init__(path, params.shape, fps, monitor)
         self.projector = projector
         self.params = params
-        self.monitor = monitor
-        self.frames = 0
-        self.writer = None
-        if path:
-            self.writer = cv2.VideoWriter(
-                str(path), cv2.VideoWriter_fourcc(*"XVID"), fps, (width, height)
-            )
 
     def write(self, points, blank, rgb):
         """Render and append one frame."""
-        image = preview(points, blank, rgb, self.projector, self.params)
-        if self.monitor:
-            cv2.imshow("laser", image)
-            cv2.waitKey(1)
-        if self.writer is not None:
-            self.writer.write(image)
-        self.frames += 1
-        return image
-
-    def close(self):
-        """Finalise the file."""
-        if self.writer is not None:
-            self.writer.release()
+        return self.emit(preview(points, blank, rgb, self.projector, self.params))

@@ -3,4 +3,5 @@ pytest-xdist
 pytest-cov
 black
 pylint
+pysayme>=0.15
 pillow

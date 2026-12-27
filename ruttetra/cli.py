@@ -12,7 +12,7 @@ from .audio import (
     samples_per_frame,
     signals_from_path,
 )
-from . import laser, scope
+from . import laser, scope, video
 from .core import BEAM_MODES, LUMA_COEFFS, SAMPLING, ScanParams, beam_path
 from .raster import render_path
 
@@ -58,12 +58,14 @@ def build_parser():
         "--retrace", default=8, type=int, help="blanked interline samples"
     )
 
-    video = parser.add_argument_group("video output")
-    video.add_argument("--outfile", default="output.avi", type=str)
-    video.add_argument("--video", action=flag, default=True)
-    video.add_argument("--monitor", action=flag, default=True)
-    video.add_argument("--exposure", default=1.0, type=float, help="trace brightness")
-    video.add_argument("--fps", default=0.0, type=float, help="override source rate")
+    output = video.add_arguments(
+        parser.add_argument_group("video output"),
+        "output.avi",
+        0.0,
+        monitor=True,
+        fps_help="override source rate",
+    )
+    output.add_argument("--exposure", default=1.0, type=float, help="trace brightness")
 
     audio = parser.add_argument_group("oscilloscope output")
     audio.add_argument("--wav", default=None, type=str, help="write deflection WAV")
@@ -214,12 +216,7 @@ def preview(args, params, path, shape):
 def open_writer(args, image, fps, out_stream):
     """Open the video writer once the output size is known."""
     print(f"opened {args.outfile} for writing", file=out_stream)
-    return cv2.VideoWriter(
-        args.outfile,
-        cv2.VideoWriter_fourcc(*"XVID"),
-        fps,
-        (image.shape[1], image.shape[0]),
-    )
+    return video.open_writer(args.outfile, fps, image.shape[:2])
 
 
 def feed_audio(sinks, path, params, audio, block, first, out_stream):

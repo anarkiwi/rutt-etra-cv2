@@ -55,7 +55,7 @@ def test_scan_lines_area_averages():
 
 
 def test_scan_lines_decimation_would_alias():
-    """The discarded-rows approach this replaces returns a constant instead."""
+    """Keeping one row per line, without averaging, returns a constant instead."""
     frame = np.zeros((48, 8, 3), dtype=np.uint8)
     frame[::2] = 255
     assert luma(frame[::48]).mean() == pytest.approx(1.0)
@@ -262,12 +262,10 @@ def test_beam_clock_speed_is_arc_length(noise):
     )
 
 
-def test_beam_path_is_deterministic(noise):
+def test_beam_path_is_deterministic(noise, assert_repeatable):
     """Repeated runs produce identical geometry."""
     params = ScanParams(lines=16, gain=0.3)
-    first = beam_path(noise, params)
-    for _ in range(5):
-        assert np.array_equal(beam_path(noise, params).y, first.y)
+    assert_repeatable(lambda: beam_path(noise, params).y)
 
 
 def test_envelope_bounds_contain_the_path(noise):

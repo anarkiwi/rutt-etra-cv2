@@ -16,6 +16,12 @@ jobs:
           pip install opencv-python-headless -r requirements-headless.txt -r requirements-dev.txt
       - run: black --check .
       - run: pylint ruttetra tests tools
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pysayme
+          key: pysayme-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'requirements*.txt') }}
+          restore-keys: pysayme-${{ runner.os }}-
+      - run: pysayme check --behaviour
 
   test:
     runs-on: ubuntu-latest
