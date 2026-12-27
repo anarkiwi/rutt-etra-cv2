@@ -52,12 +52,15 @@ def assert_repeatable_fixture():
     return check
 
 
-@pytest.fixture(name="read_video")
-def read_video_fixture():
-    """Read every frame of a video file."""
+@pytest.fixture(name="render_video")
+def render_video_fixture(tmp_path):
+    """Check a renderer entry point turns a three frame source into lit video."""
 
-    def read(path):
-        cap = cv2.VideoCapture(str(path))
+    def render(main, source, size_flag, size=64):
+        out = tmp_path / "rendered.avi"
+        argv = [str(source), "--outfile", str(out), size_flag, str(size), "--fps", "25"]
+        assert main(argv) == 0
+        cap = cv2.VideoCapture(str(out))
         frames = []
         while True:
             ok, frame = cap.read()
@@ -65,6 +68,8 @@ def read_video_fixture():
                 break
             frames.append(frame)
         cap.release()
-        return frames
+        assert len(frames) == 3
+        assert frames[0].shape == (size, size, 3)
+        assert max(f.max() for f in frames) > 0
 
-    return read
+    return render

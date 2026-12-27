@@ -39,19 +39,9 @@ def test_defaults():
     assert args.galvo and args.fps == 25.0
 
 
-def test_renders_a_video(tmp_path, ildfile, read_video):
+def test_renders_a_video(ildfile, render_video):
     """Every ILDA frame becomes a video frame."""
-    out = tmp_path / "laser.avi"
-    assert (
-        lasercli.main(
-            [str(ildfile), "--outfile", str(out), "--laser-size", "64", "--fps", "25"]
-        )
-        == 0
-    )
-    frames = read_video(out)
-    assert len(frames) == 3
-    assert frames[0].shape == (64, 64, 3)
-    assert max(f.max() for f in frames) > 0
+    render_video(lasercli.main, ildfile, "--laser-size")
 
 
 def test_repeat_loops_the_file(ildfile):
