@@ -24,6 +24,7 @@ dev = [
     "pytest-cov",
     "black",
     "pylint",
+    "pysayme>=0.15",
 ]
 
 [tool.setuptools]
@@ -65,3 +66,11 @@ disable = [
     "duplicate-code",
     "too-few-public-methods",
 ]
+
+[tool.pysayme]
+roots = ["."]
+strict-roots = true
+strict-reasons = true
+vectorize = true
+requirements = ["requirements.txt", "requirements-dev.txt"]
+extra-dists = ["opencv-python-headless"]

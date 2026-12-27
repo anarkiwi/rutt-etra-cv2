@@ -20,7 +20,7 @@ COPY pyproject.toml rutt-etra.py rutt-scope.py rutt-laser.py ./
 COPY ruttetra ./ruttetra
 COPY tests ./tests
 COPY tools ./tools
-CMD ["pytest"]
+CMD ["pytest", "-p", "no:pysayme"]
 
 FROM python:3.12-slim AS runtime
 COPY --from=deps /opt/venv /opt/venv
