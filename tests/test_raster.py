@@ -95,12 +95,10 @@ def test_traces_add_where_they_cross():
     assert acc.max() > 1.5 * np.median(acc[acc > 0])
 
 
-def test_render_is_deterministic(noise):
+def test_render_is_deterministic(noise, assert_repeatable):
     """Repeated renders are bit-identical."""
     params = ScanParams(lines=12, gain=0.3)
-    first = render(noise, params)
-    for _ in range(5):
-        assert np.array_equal(render(noise, params), first)
+    assert_repeatable(lambda: render(noise, params))
 
 
 def test_constant_rate_conserves_energy(step):

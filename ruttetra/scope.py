@@ -14,16 +14,15 @@ import numpy as np
 from numba import njit
 
 from .raster import draw_segments
+from .video import Canvas, VideoSink
 
 PCM_SCALE = {2: 32767.0, 3: 8388607.0, 4: 2147483647.0}
 
 
 @dataclass(frozen=True)
-class ScopeParams:
+class ScopeParams(Canvas):
     """Front panel of the simulated scope."""
 
-    size: int = 480
-    aspect: float = 1.0
     gain: float = 1.0
     spot: float = 1.0
     bloom: float = 0.35
@@ -42,11 +41,6 @@ class ScopeParams:
             raise ValueError("aspect must be > 0")
         if not 0.0 <= self.persistence < 1.0:
             raise ValueError("persistence must be in [0, 1)")
-
-    @property
-    def shape(self):
-        """Canvas (height, width)."""
-        return self.size, max(8, int(round(self.size * self.aspect)))
 
 
 def decode(raw, width, channels):
@@ -153,35 +147,18 @@ def render_wav(path, fps, params):
         yield screen.render(block)
 
 
-class ScopeSink:
+class ScopeSink(VideoSink):
     """Sink that renders deflection blocks as oscilloscope video."""
 
+    title = "scope"
+
     def __init__(self, path, params, fps, monitor=False):
-        height, width = params.shape
+        super().__init__(path, params.shape, fps, monitor)
         self.screen = Screen(params)
-        self.monitor = monitor
-        self.frames = 0
-        self.writer = None
-        if path:
-            self.writer = cv2.VideoWriter(
-                str(path), cv2.VideoWriter_fourcc(*"XVID"), fps, (width, height)
-            )
 
     def write(self, block):
         """Render one block of (samples, channels) deflection voltages."""
-        image = self.screen.render(block)
-        if self.monitor:
-            cv2.imshow("scope", image)
-            cv2.waitKey(1)
-        if self.writer is not None:
-            self.writer.write(image)
-        self.frames += 1
-        return image
-
-    def close(self):
-        """Finalise the file."""
-        if self.writer is not None:
-            self.writer.release()
+        return self.emit(self.screen.render(block))
 
 
 def add_arguments(group):

@@ -38,3 +38,33 @@ def ramp_fixture():
     """Horizontal luminance ramp from black to white."""
     row = np.linspace(0, 255, 64, dtype=np.uint8)
     return np.repeat(np.tile(row, (48, 1))[:, :, None], 3, axis=2)
+
+
+@pytest.fixture(name="assert_repeatable")
+def assert_repeatable_fixture():
+    """Check that calling ``compute`` again gives bit-identical arrays."""
+
+    def check(compute, runs=5):
+        first = compute()
+        for _ in range(runs):
+            assert np.array_equal(compute(), first)
+
+    return check
+
+
+@pytest.fixture(name="read_video")
+def read_video_fixture():
+    """Read every frame of a video file."""
+
+    def read(path):
+        cap = cv2.VideoCapture(str(path))
+        frames = []
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            frames.append(frame)
+        cap.release()
+        return frames
+
+    return read

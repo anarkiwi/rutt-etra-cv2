@@ -2,7 +2,6 @@
 
 import io
 
-import cv2
 import numpy as np
 import pytest
 
@@ -40,7 +39,7 @@ def test_defaults():
     assert args.galvo and args.fps == 25.0
 
 
-def test_renders_a_video(tmp_path, ildfile):
+def test_renders_a_video(tmp_path, ildfile, read_video):
     """Every ILDA frame becomes a video frame."""
     out = tmp_path / "laser.avi"
     assert (
@@ -49,14 +48,7 @@ def test_renders_a_video(tmp_path, ildfile):
         )
         == 0
     )
-    cap = cv2.VideoCapture(str(out))
-    frames = []
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        frames.append(frame)
-    cap.release()
+    frames = read_video(out)
     assert len(frames) == 3
     assert frames[0].shape == (64, 64, 3)
     assert max(f.max() for f in frames) > 0
